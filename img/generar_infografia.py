@@ -2,7 +2,7 @@ import sys
 from xml.sax.saxutils import escape as e
 # Uso: python3 generar_infografia.py salida  -> genera salida.svg y salida.html
 OUT = sys.argv[1] if len(sys.argv) > 1 else "lakehouse-agentes-supervisados"
-W,H = 1200,1864
+W,H = 1200,2030
 C = dict(bg="#F4F6F9",sf="#FFFFFF",ink="#0E1E33",mu="#566779",ln="#D6DEE8",ac="#1F5FBF",acs="#E6EEFA",
          ag="#0B7471",ags="#E3F3F2",hu="#9A6212",hus="#FBF0DC",bz="#A3693B",sv="#7D8A99",gd="#B88B1E")
 o=[]
@@ -154,19 +154,36 @@ for i,(who,a,b,k) in enumerate(steps):
     if i<5: arrow(f"M{x+165},{ys+46} H{x+180}",C["mu"],1.6)
 t(600,1586,"DEV: trabajan los agentes   →   QA: despliega el pipeline   →   PRODUCCIÓN: solo con aprobación humana",12.5,500,C["ink"],"mono",anchor="middle")
 
-# Principios
-t(60,1630,"PRINCIPIOS DE SEGURIDAD",12,500,C["mu"],"mono",ls=2)
-pr=[("Nunca ve secretos","Los usa por nombre; el","entorno los resuelve."),
-    ("Mínimo privilegio","Solo lectura y datos","enmascarados por ambiente."),
-    ("Solo propone","Su única escritura es un","Pull Request auditado."),
-    ("El modelo en tu nube","Claude vía Amazon Bedrock","con endpoint privado.")]
-for i,(a,b,c) in enumerate(pr):
-    x=60+i*275; r(x,1642,255,104,C["sf"],C["ln"]); r(x,1642,5,104,C["ag"],rx=2)
-    t(x+20,1672,a,16,600); t(x+20,1698,b,13.5,400,C["mu"]); t(x+20,1717,c,13.5,400,C["mu"])
+# Aprobación según riesgo
+t(60,1630,"APROBACIÓN SEGÚN EL RIESGO",12,500,C["mu"],"mono",ls=2)
+rk=[("#3F8624","Bajo","Docs, comentarios, tests nuevos","1 aprobación"),
+    ("#B88B1E","Medio","Lógica Silver / Gold sin PII","1 + validación QA"),
+    ("#B4232C","Alto","PII, permisos, infra, producción","2 + Seguridad")]
+for i,(col,lab,d,ap) in enumerate(rk):
+    y=1644+i*40; r(60,y,530,34,C["sf"],C["ln"],rx=7); r(60,y,6,34,col,rx=2)
+    t(80,y+22,lab,14,700,col); t(140,y+22,d,13,400,C["ink"]); t(578,y+22,ap,12,600,C["mu"],"mono",anchor="end")
+# Mejora continua
+t(610,1630,"MEJORA CONTINUA",12,500,C["mu"],"mono",ls=2)
+mc=[(610,1644,"Medir","DORA + métricas del agente"),(895,1644,"Aprender","Incidentes y rechazos"),
+    (895,1704,"Ajustar","CLAUDE.md y reglas del agente"),(610,1704,"Evaluar","Tareas de referencia")]
+for x,y,ti,d in mc:
+    r(x,y,245,50,C["ags"],C["ag"],rx=8); t(x+14,y+21,ti,14,700,C["ag"]); t(x+14,y+40,d,12,400,C["mu"])
+arrow("M857,1669 H893",C["ag"]); arrow("M1017,1696 V1702",C["ag"]); arrow("M893,1729 H857",C["ag"]); arrow("M732,1702 V1696",C["ag"])
 
-line("M60,1782 H1140",C["ln"],1)
-t(60,1814,"Arquitectura de referencia · Claude Code + AWS + Databricks",13,500,C["mu"])
-t(1140,1814,"La IA prepara, las personas deciden.",13,600,C["ac"],anchor="end")
+# Principios
+t(60,1806,"PRINCIPIOS DE SEGURIDAD",12,500,C["mu"],"mono",ls=2)
+pr=[("Nunca ve secretos","Los usa por nombre; el","entorno los resuelve."),
+    ("Identidad limitada","Sus credenciales no","pueden desplegar en PROD."),
+    ("Solo propone","Escribe un PR; nunca","aprueba su propio cambio."),
+    ("Escaneos en cada PR","Secretos, dependencias,","IaC y código inseguro."),
+    ("El modelo en tu nube","Claude vía Bedrock","con endpoint privado.")]
+for i,(a_,b_,c_) in enumerate(pr):
+    x=60+i*219; r(x,1818,204,100,C["sf"],C["ln"]); r(x,1818,5,100,C["ag"],rx=2)
+    t(x+18,1846,a_,15,600); t(x+18,1872,b_,12.5,400,C["mu"]); t(x+18,1891,c_,12.5,400,C["mu"])
+
+line("M60,1962 H1140",C["ln"],1)
+t(60,1994,"Arquitectura de referencia · Claude Code + AWS + Databricks",13,500,C["mu"])
+t(1140,1994,"La IA prepara, las personas deciden.",13,600,C["ac"],anchor="end")
 
 markers="".join(f'<marker id="ah-{c[1:]}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="{c}"/></marker>' for c in {C["hu"],C["ag"],C["mu"],C["ac"]})
 svg=(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">'

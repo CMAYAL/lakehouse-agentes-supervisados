@@ -81,8 +81,10 @@ Cada identidad es un *service principal* distinto, con tokens OAuth de corta dur
 ## 6. Principios de seguridad
 
 - **Nunca ve secretos.** El código referencia el secreto por nombre (`dbutils.secrets.get(...)`); el valor lo resuelve la plataforma y se oculta en las salidas.
+- **La identidad es la frontera.** Las credenciales del agente no pueden desplegar en QA ni PROD ni leer sus secretos; las reglas de Claude Code son una barrera adicional, no la principal.
 - **Mínimo privilegio.** Solo lectura, máscaras de columna y filtros de fila en Unity Catalog, una identidad por ambiente. Los agentes no pueden otorgar permisos ni tocar IAM o KMS.
-- **Solo propone.** Su única escritura real es un Pull Request: ramas protegidas, revisores obligatorios por carpeta y aprobaciones por ambiente.
+- **Solo propone.** Su única escritura real es un Pull Request: ramas protegidas, revisores obligatorios por carpeta y aprobaciones por ambiente. Nadie aprueba su propio cambio.
+- **Escaneos en cada PR.** Secretos filtrados, dependencias vulnerables, infraestructura insegura y código inseguro bloquean el PR automáticamente.
 - **El modelo en tu nube.** Claude vía Amazon Bedrock con endpoint privado, para que el tráfico no salga de AWS.
 - **Todo queda auditado.** Cada acción con su propia identidad (CloudWatch, registros de auditoría de la plataforma, historial del repositorio).
 - **Riesgo a vigilar: instrucciones escondidas en los datos.** Se contiene con solo lectura, *sandbox* sin salida a internet, datos enmascarados y revisión humana.
@@ -116,7 +118,21 @@ R = realiza · A = aprueba y responde · C = consultado · I = informado · R\* 
 
 Los indicadores no traen cifras a propósito: se toma una línea base antes del piloto y se compara después.
 
-## 9. Adopción en tres niveles
+## 9. Aprobaciones según el riesgo
+
+| Riesgo | Qué toca | Aprobaciones |
+|---|---|---|
+| 🟢 Bajo | Documentación, comentarios, tests nuevos | 1 (ingeniería de datos) |
+| 🟡 Medio | Lógica de Silver o Gold sin datos sensibles | 1 + validación en QA |
+| 🔴 Alto | PII, permisos, infraestructura, producción | 2 + Seguridad o Data steward |
+
+Los cambios simples fluyen rápido y la atención humana se concentra donde hay riesgo.
+
+## 10. Mejora continua
+
+**Medir → Aprender → Ajustar → Evaluar.** Se miden las métricas DORA y las del agente (PRs aprobados sin retrabajo, rondas de corrección, defectos en producción). Cada incidente o rechazo se convierte en una regla nueva para los agentes, y un conjunto de tareas de referencia comprueba que ningún ajuste empeora su comportamiento.
+
+## 11. Adopción en tres niveles
 
 1. **Piloto:** los agentes solo leen el repositorio, los contratos de datos y una exportación del linaje, y abren Pull Requests. Sin acceso a la plataforma.
 2. **Contexto en vivo:** se habilita la identidad del agente con lectura de metadatos, linaje y muestras enmascaradas. Entran los agentes de gobierno y seguridad.
