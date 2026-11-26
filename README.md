@@ -37,7 +37,22 @@ Controles transversales: **Unity Catalog** (gobierno y linaje), **IAM, KMS, Secr
 
 La relación siempre es la misma: **la persona asigna la tarea → el agente la prepara → el agente entrega un Pull Request → la persona aprueba.**
 
-## 3. Ciclo de cada cambio
+## 3. Herramientas que usa el agente para implementar
+
+El agente es **Claude Code**: orquesta subagentes por rol, ejecuta *skills* (flujos repetibles), respeta *hooks* (reglas que bloquean acciones prohibidas) y se conecta a herramientas externas vía **MCP**.
+
+| Herramienta | Para qué la usa el agente | Permiso |
+|---|---|---|
+| Databricks CLI + Asset Bundles | Define jobs y pipelines como código | Propone (vía PR) |
+| Terraform (providers AWS + Databricks) | Infraestructura como código; genera el plan, nunca lo aplica | Solo `plan` |
+| PySpark · SQL | Transformaciones y modelos dimensionales | Propone |
+| Unity Catalog (vía MCP o tablas de sistema) | Linaje, etiquetas y metadatos para medir el impacto | Lee |
+| Git + Pull Requests | Su única vía de escritura, auditada | Propone |
+| Servidores MCP de AWS | Documentación y precios oficiales | Lee |
+| pytest + expectativas de calidad | Pruebas unitarias y de calidad de datos | Propone |
+| CloudWatch | Logs y métricas para diagnosticar fallos | Lee |
+
+## 4. Ciclo de cada cambio
 
 1. **Persona:** asigna la tarea (caso de uso, fuente nueva, incidente).
 2. **Agente:** consulta el linaje, prepara la solución y la ejecuta en un *sandbox* con datos enmascarados.
@@ -50,7 +65,7 @@ La relación siempre es la misma: **la persona asigna la tarea → el agente la 
 DEV (trabajan los agentes) → QA (despliega el pipeline) → PRODUCCIÓN (solo con aprobación humana)
 ```
 
-## 4. Identidades y permisos
+## 5. Identidades y permisos
 
 Cada identidad es un *service principal* distinto, con tokens OAuth de corta duración.
 
@@ -61,7 +76,7 @@ Cada identidad es un *service principal* distinto, con tokens OAuth de corta dur
 | `sp-cicd-prod` (pipeline) | — | — | Despliega tras aprobación humana | El entorno los resuelve |
 | Personas | Según su rol | Validación | Aprueban, no despliegan a mano | Según la política |
 
-## 5. Principios de seguridad
+## 6. Principios de seguridad
 
 - **Nunca ve secretos.** El código referencia el secreto por nombre (`dbutils.secrets.get(...)`); el valor lo resuelve la plataforma y se oculta en las salidas.
 - **Mínimo privilegio.** Solo lectura, máscaras de columna y filtros de fila en Unity Catalog, una identidad por ambiente. Los agentes no pueden otorgar permisos ni tocar IAM o KMS.
@@ -70,7 +85,7 @@ Cada identidad es un *service principal* distinto, con tokens OAuth de corta dur
 - **Todo queda auditado.** Cada acción con su propia identidad (CloudWatch, registros de auditoría de la plataforma, historial del repositorio).
 - **Riesgo a vigilar: instrucciones escondidas en los datos.** Se contiene con solo lectura, *sandbox* sin salida a internet, datos enmascarados y revisión humana.
 
-## 6. Matriz RACI
+## 7. Matriz RACI
 
 R = realiza · A = aprueba y responde · C = consultado · I = informado · R\* = el agente prepara el borrador. La responsabilidad final siempre es de una persona.
 
@@ -86,7 +101,7 @@ R = realiza · A = aprueba y responde · C = consultado · I = informado · R\* 
 | Paso a producción | I | C | C | I | I | A | — |
 | Monitoreo e incidentes | I | — | R | — | I | A | R\* |
 
-## 7. Ventajas frente al proceso manual
+## 8. Ventajas frente al proceso manual
 
 | Actividad | Hoy (manual) | Con agentes supervisados | Indicador a medir |
 |---|---|---|---|
@@ -99,12 +114,14 @@ R = realiza · A = aprueba y responde · C = consultado · I = informado · R\* 
 
 Los indicadores no traen cifras a propósito: se toma una línea base antes del piloto y se compara después.
 
-## 8. Adopción en tres niveles
+## 9. Adopción en tres niveles
 
 1. **Piloto:** los agentes solo leen el repositorio, los contratos de datos y una exportación del linaje, y abren Pull Requests. Sin acceso a la plataforma.
 2. **Contexto en vivo:** se habilita la identidad del agente con lectura de metadatos, linaje y muestras enmascaradas. Entran los agentes de gobierno y seguridad.
 3. **Automatización continua:** un ticket dispara el flujo completo; el agente ejecuta en el *sandbox* y se suman operación y reconciliación.
 
 ---
+
+La imagen se genera con `img/generar_infografia.py` (Python, sin dependencias) y se exporta a PNG con un navegador.
 
 *Arquitectura de referencia conceptual. La disponibilidad de servicios, los costos y los requisitos regulatorios deben validarse en cada organización.*
