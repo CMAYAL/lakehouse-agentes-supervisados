@@ -177,3 +177,10 @@ Los cambios simples fluyen rápido y la atención humana se concentra donde hay 
 La imagen se genera con `img/generar_infografia.py` (Python, sin dependencias) y se exporta a PNG con un navegador.
 
 *Arquitectura de referencia conceptual, implementada en AWS y aplicable a otras nubes. La disponibilidad de servicios, los costos y los requisitos regulatorios deben validarse en cada organización.*
+
+## Licencia
+
+© 2026 Carlos Andres Maya.
+
+- **Documentación e imagen** (`README.md`, `docs/`, `img/*.png`, `img/*.svg`): [Creative Commons Atribución 4.0 Internacional (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/deed.es). Puedes compartirlas y adaptarlas, incluso con fines comerciales, citando al autor, enlazando la licencia e indicando si hiciste cambios. Texto completo en [`LICENSE`](LICENSE).
+- **Código** (`img/generar_infografia.py`): licencia [MIT](LICENSE-CODE).
