@@ -181,8 +181,7 @@ La imagen se genera con `img/generar_infografia.py` (Python, sin dependencias) y
 ## Autor
 
 **Carlos Andrés Maya**: arquitectura de datos, gobierno, calidad y automatización con IA.
-
-¿Tu organización está evaluando cómo llevar la IA a sus procesos de datos de forma segura y gobernada? Conversemos: [LinkedIn](https://www.linkedin.com/in/carlos-andres-maya-b474415a/)
+[LinkedIn](https://www.linkedin.com/in/carlos-andres-maya-b474415a/)
 
 ## Licencia
 
