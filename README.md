@@ -178,6 +178,12 @@ La imagen se genera con `img/generar_infografia.py` (Python, sin dependencias) y
 
 *Arquitectura de referencia conceptual, implementada en AWS y aplicable a otras nubes. La disponibilidad de servicios, los costos y los requisitos regulatorios deben validarse en cada organización.*
 
+## Autor
+
+**Carlos Andrés Maya**: arquitectura de datos, gobierno, calidad y automatización con IA.
+
+¿Tu organización está evaluando cómo llevar la IA a sus procesos de datos de forma segura y gobernada? Conversemos: [LinkedIn](https://www.linkedin.com/in/carlos-andres-maya-b474415a/)
+
 ## Licencia
 
 © 2026 Carlos Andres Maya.
