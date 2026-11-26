@@ -6,6 +6,8 @@ Arquitectura de referencia para automatizar un lakehouse en **AWS + Databricks**
 
 ![Lakehouse supervisado por agentes de IA](img/lakehouse-agentes-supervisados.png)
 
+📘 **Detalle técnico** (permisos, máscaras, secretos, linaje, bundles, CI/CD con aprobaciones y reglas del agente): [docs/IMPLEMENTACION.md](docs/IMPLEMENTACION.md)
+
 ---
 
 ## 1. Arquitectura base
