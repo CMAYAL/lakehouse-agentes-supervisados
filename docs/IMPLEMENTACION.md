@@ -2,6 +2,8 @@
 
 Detalle técnico de la arquitectura descrita en el [README](../README.md). Los ejemplos usan nombres ilustrativos (`dev`, `qa`, `prod`, `sp-agente-dev`); ajústalos a tu organización.
 
+Los ejemplos de nube están en **AWS**. En Azure o Google Cloud la lógica es la misma: cambian los servicios de base según la tabla de equivalencias del README (sección 3). Todo lo de Databricks, Unity Catalog, Git y Claude Code se mantiene igual.
+
 ## 1. Estructura del repositorio
 
 ```
@@ -15,7 +17,7 @@ lakehouse/
 ├── governance/
 │   ├── grants/                 # Permisos de Unity Catalog (SQL)
 │   ├── masks/                  # Funciones de máscara y filtros de fila
-│   └── contracts/              # Contratos de datos por tabla
+│   └── contracts/              # Diccionario de datos y contratos por tabla
 ├── infra/                      # Terraform (AWS + Databricks)
 ├── tests/                      # pytest + pruebas de calidad
 ├── pipelines/                  # CI/CD (Azure DevOps o GitHub Actions)
@@ -277,13 +279,14 @@ Con un *VPC endpoint* privado hacia Bedrock, el tráfico entre el agente y el mo
 
 ## 11. Lista de verificación antes del piloto
 
+- [ ] Diccionario de datos completo para las tablas del piloto (sección 13).
 - [ ] Service principals creados por ambiente; tokens OAuth de corta duración.
 - [ ] Esquema `agent_sandbox` con datos de muestra enmascarados.
 - [ ] Máscaras y etiquetas PII aplicadas en las tablas que verá el agente.
 - [ ] Ramas protegidas y revisores por carpeta configurados.
 - [ ] Environments de QA y PROD con aprobación manual.
 - [ ] `settings.json` con la lista `deny` y los agentes por rol en `.claude/agents/`.
-- [ ] Línea base de indicadores medida (ver README, sección 8).
+- [ ] Línea base de indicadores medida (ver README, sección 10).
 - [ ] Límite de rondas de corrección por tarea (recomendado: 3) antes de escalar a una persona.
 - [ ] *Required template* activo en los environments de QA y PROD.
 - [ ] Escaneos (gitleaks, pip-audit, Checkov, Semgrep) bloqueando el PR si fallan.
@@ -360,3 +363,51 @@ Medir → Aprender → Ajustar → Evaluar → (vuelta a Medir)
 | **Evaluar** | Comprobar que el ajuste no empeora otra cosa | Conjunto de **tareas de referencia** (casos pasados con resultado esperado) que se vuelve a ejecutar cada vez que cambia la instrucción de un agente o el modelo |
 
 En sectores regulados, el uso de agentes se registra además en el marco de **gestión de riesgo de modelos** de la organización.
+
+## 13. Diccionario de datos: formato y uso
+
+El diccionario es el insumo principal de los agentes. Se mantiene como archivos versionados en `governance/contracts/`, uno por tabla:
+
+```yaml
+# governance/contracts/silver.clientes.yml
+tabla: silver.clientes
+dominio: comercial
+duenio: producto-datos-comercial
+descripcion: Clientes activos, una fila por cliente.
+frecuencia: diaria
+sla_horas: 6
+columnas:
+  - nombre: id_cliente
+    tipo: string
+    descripcion: Identificador único del cliente en el sistema de origen.
+    clave: true
+    reglas: [no_nulo, unico]
+  - nombre: documento
+    tipo: string
+    descripcion: Número de documento de identidad.
+    clasificacion: pii
+    mascara: gov.masks.mask_documento
+  - nombre: segmento
+    tipo: string
+    descripcion: Segmento comercial asignado.
+    valores_validos: [personas, pymes, empresas]
+calidad:
+  - regla: conteo_vs_fuente
+    tolerancia_pct: 0
+```
+
+### Cómo se usa en el flujo
+
+| Paso | Qué hace con el diccionario |
+|---|---|
+| Agente de gobierno | Si la tabla no existe en el diccionario, propone su ficha a partir del esquema de origen. El data steward la completa y aprueba |
+| Agente ingeniero | Genera el pipeline con nombres, tipos y claves del diccionario, y las expectativas de calidad a partir de `reglas` y `valores_validos` |
+| Agente de seguridad | Verifica que toda columna `pii` tenga máscara asignada antes de aprobar el PR |
+| Pipeline CI/CD | Aplica `descripcion` como comentario y `clasificacion` como etiqueta en Unity Catalog, para que el catálogo y el diccionario nunca se desincronicen |
+| Agente de producto | Usa las descripciones para documentar vistas y métricas para el usuario de negocio |
+
+### Reglas
+
+- **Sin ficha aprobada no hay implementación.** El agente se detiene y lo informa, en lugar de suponer.
+- El diccionario tiene el mismo control que el código: PR, revisión del data steward y validación en el CI (formato, columnas sin descripción, PII sin máscara).
+- Medir su calidad como un indicador más: % de columnas con descripción, dueño y clasificación.

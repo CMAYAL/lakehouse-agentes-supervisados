@@ -20,7 +20,7 @@ def line(d,color,sw=2,dash=None):
 
 r(0,0,W,H,C["bg"],rx=0)
 # Encabezado
-t(60,70,"LAKEHOUSE · IA GENERATIVA · SEGURIDAD",14,500,C["ac"],"mono",ls=2)
+t(60,70,"LAKEHOUSE · IA GENERATIVA · SEGURIDAD · MULTINUBE",14,500,C["ac"],"mono",ls=2)
 t(60,120,"Un lakehouse automatizado con agentes de IA,",38,700)
 t(60,166,"supervisado por personas",38,700,C["ac"])
 t(60,210,"Cada rol supervisor tiene un agente asignado: el agente recibe la tarea y la prepara;",18,400,C["mu"])
@@ -28,6 +28,8 @@ t(60,236,"la persona revisa y aprueba. Ningún agente despliega en producción n
 lx=60
 for col,lab in ((C["hu"],"Persona: asigna y aprueba"),(C["ag"],"Agente de IA: prepara el trabajo"),(C["ac"],"CI/CD: despliega")):
     r(lx,262,14,14,col,rx=3); t(lx+22,274,lab,14,500,C["ink"]); lx += 22+len(lab)*7.6+34
+r(800,252,340,34,C["ink"],rx=17); o.append('<path d="M824,261 l2.6,5.4 5.9,0.8 -4.3,4.1 1,5.9 -5.2,-2.8 -5.2,2.8 1,-5.9 -4.3,-4.1 5.9,-0.8 z" fill="#F2C14E"/>')
+t(842,274,"Insumo clave: diccionario de datos",14,600,"#FFFFFF")
 
 # Flujo de datos con iconos
 K=dict(s3="#3F8624",db="#4D6DB3",dbx="#E3412B",mig="#7B4FD6",bi="#D9A400",ml="#0A9C88",gr="#6B7A8C",tf="#7B42BC",py="#3572A5",git="#E5532D",aws="#E08A00")
@@ -182,7 +184,7 @@ for i,(a_,b_,c_) in enumerate(pr):
     t(x+18,1846,a_,15,600); t(x+18,1872,b_,12.5,400,C["mu"]); t(x+18,1891,c_,12.5,400,C["mu"])
 
 line("M60,1962 H1140",C["ln"],1)
-t(60,1994,"Arquitectura de referencia · Claude Code + AWS + Databricks",13,500,C["mu"])
+t(60,1994,"Referencia implementada en AWS · aplicable a Azure y Google Cloud",13,500,C["mu"])
 t(1140,1994,"La IA prepara, las personas deciden.",13,600,C["ac"],anchor="end")
 
 markers="".join(f'<marker id="ah-{c[1:]}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="{c}"/></marker>' for c in {C["hu"],C["ag"],C["mu"],C["ac"]})
