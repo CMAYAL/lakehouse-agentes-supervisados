@@ -1,0 +1,110 @@
+# Lakehouse supervisado por agentes de IA
+
+Arquitectura de referencia para automatizar un lakehouse en **AWS + Databricks** con **agentes de IA (Claude Code)**, manteniendo buenas prácticas de seguridad y el control en manos de las personas.
+
+> **La idea central:** cada rol supervisor tiene un agente asignado. El agente recibe la tarea y la prepara; la persona revisa y aprueba. Ningún agente despliega en producción ni ve secretos.
+
+![Lakehouse supervisado por agentes de IA](img/lakehouse-agentes-supervisados.png)
+
+---
+
+## 1. Arquitectura base
+
+Una arquitectura medallion convencional, sin cambios en sus componentes:
+
+| Capa | Función | Componentes de referencia |
+|---|---|---|
+| Fuentes de datos | Origen de la información | Bases relacionales, sistemas legacy, archivos (CSV, JSON, XML), APIs y SaaS |
+| Integración | Captura y replicación | CDC / replicación (p. ej. AWS DMS), conectores de ingesta (Lakeflow Connect), streaming (MSK / Kinesis) |
+| Bronze | Datos crudos, estructura original | Amazon S3 + Delta Lake |
+| Silver | Datos estandarizados y enriquecidos | Amazon S3 + Delta Lake, Databricks |
+| Gold | Modelo dimensional, capa de consumo | Databricks SQL Warehouse |
+| Productos de datos | Vistas de negocio, data marts, modelos de ML | Databricks, MLflow |
+| Consumo | Reportes y aplicaciones | Herramienta de BI, usuarios de negocio, aplicaciones |
+
+Controles transversales: **Unity Catalog** (gobierno y linaje), **IAM, KMS, Secrets Manager, CloudWatch** (seguridad), **repositorio + CI/CD + Databricks Asset Bundles + Jobs** (despliegue).
+
+## 2. Cada rol con su agente
+
+| Rol supervisor (aprueba) | Agente asignado (prepara) | Dónde actúa | Qué entrega el agente |
+|---|---|---|---|
+| Ingeniero de datos | Agente ingeniero de datos | Integración, Bronze, Silver | Ingesta, transformaciones, tests |
+| Arquitecto de datos | Agente arquitecto | Gold y diseño general | Análisis de impacto con linaje, modelo dimensional |
+| Dueño del producto de datos | Agente de producto | Productos y consumo | Vistas, métricas y data marts documentados |
+| Data steward / Gobierno | Agente de gobierno | Todas las capas | Etiquetas PII, dueños, descripciones, máscaras propuestas |
+| Seguridad de la información | Agente de seguridad | Todas las capas | Revisión de IAM, cifrado, uso de secretos y costos en cada PR |
+| DevOps / Plataforma | Agente de operación | Todas las capas | Diagnóstico de fallos y correcciones propuestas como PR |
+
+La relación siempre es la misma: **la persona asigna la tarea → el agente la prepara → el agente entrega un Pull Request → la persona aprueba.**
+
+## 3. Ciclo de cada cambio
+
+1. **Persona:** asigna la tarea (caso de uso, fuente nueva, incidente).
+2. **Agente:** consulta el linaje, prepara la solución y la ejecuta en un *sandbox* con datos enmascarados.
+3. **Agentes transversales:** revisan gobierno, seguridad y costos y dejan su informe en el PR.
+4. **Persona ✋:** aprueba el Pull Request (revisores obligatorios según lo que toque).
+5. **CI/CD:** despliega a QA con su propia identidad y ejecuta pruebas de calidad y reconciliación.
+6. **Persona ✋:** valida en QA y autoriza el paso a producción.
+
+```
+DEV (trabajan los agentes) → QA (despliega el pipeline) → PRODUCCIÓN (solo con aprobación humana)
+```
+
+## 4. Identidades y permisos
+
+Cada identidad es un *service principal* distinto, con tokens OAuth de corta duración.
+
+| Identidad | DEV / sandbox | QA | PROD | Secretos |
+|---|---|---|---|---|
+| `sp-agente-dev` (agentes) | Metadatos, linaje y muestras enmascaradas; escribe solo en `agent_sandbox` | Sin acceso | Solo metadatos y linaje, sin datos | Nunca ve valores |
+| `sp-cicd-qa` (pipeline) | — | Despliega y ejecuta tests | Sin acceso | El entorno los resuelve |
+| `sp-cicd-prod` (pipeline) | — | — | Despliega tras aprobación humana | El entorno los resuelve |
+| Personas | Según su rol | Validación | Aprueban, no despliegan a mano | Según la política |
+
+## 5. Principios de seguridad
+
+- **Nunca ve secretos.** El código referencia el secreto por nombre (`dbutils.secrets.get(...)`); el valor lo resuelve la plataforma y se oculta en las salidas.
+- **Mínimo privilegio.** Solo lectura, máscaras de columna y filtros de fila en Unity Catalog, una identidad por ambiente. Los agentes no pueden otorgar permisos ni tocar IAM o KMS.
+- **Solo propone.** Su única escritura real es un Pull Request: ramas protegidas, revisores obligatorios por carpeta y aprobaciones por ambiente.
+- **El modelo en tu nube.** Claude vía Amazon Bedrock con endpoint privado, para que el tráfico no salga de AWS.
+- **Todo queda auditado.** Cada acción con su propia identidad (CloudWatch, registros de auditoría de la plataforma, historial del repositorio).
+- **Riesgo a vigilar: instrucciones escondidas en los datos.** Se contiene con solo lectura, *sandbox* sin salida a internet, datos enmascarados y revisión humana.
+
+## 6. Matriz RACI
+
+R = realiza · A = aprueba y responde · C = consultado · I = informado · R\* = el agente prepara el borrador. La responsabilidad final siempre es de una persona.
+
+| Actividad | Producto | Arquitecto | Ingeniero | Gobierno | Seguridad | Plataforma | Agentes |
+|---|---|---|---|---|---|---|---|
+| Definir el caso de uso | A | R | C | I | — | — | — |
+| Análisis de impacto y diseño | I | A | C | C | — | — | R\* |
+| Implementar pipeline y tests | — | C | A | — | — | — | R\* |
+| Clasificación PII y máscaras | I | C | C | A | C | — | R\* |
+| Cambios en IAM, KMS o secretos | — | C | C | — | A | R | — |
+| Aprobar Pull Request | — | C | A | C | C | I | — |
+| Validar en QA | A | I | R | I | — | I | R\* |
+| Paso a producción | I | C | C | I | I | A | — |
+| Monitoreo e incidentes | I | — | R | — | I | A | R\* |
+
+## 7. Ventajas frente al proceso manual
+
+| Actividad | Hoy (manual) | Con agentes supervisados | Indicador a medir |
+|---|---|---|---|
+| Incorporar una fuente nueva | Configuración a mano, documentación al final | Borrador de conector, ingesta y ficha listos para revisar | Días de solicitud a Bronze en QA |
+| Linaje y documentación | Se desactualiza | Se genera en cada PR | % de tablas Gold documentadas |
+| Calidad de datos | Errores reportados por usuarios | Expectativas y reconciliación en cada despliegue | Incidentes de calidad en producción |
+| Seguridad | Revisión al final, por muestreo | Revisión automática en cada PR | Hallazgos detectados antes de QA |
+| Migración de sistemas legacy | Comparaciones en hojas de cálculo | Reconciliación automática durante la convivencia | Tablas migradas con reconciliación aprobada |
+| Incidentes | Lectura manual de logs | Diagnóstico y corrección propuesta | Tiempo medio de recuperación (MTTR) |
+
+Los indicadores no traen cifras a propósito: se toma una línea base antes del piloto y se compara después.
+
+## 8. Adopción en tres niveles
+
+1. **Piloto:** los agentes solo leen el repositorio, los contratos de datos y una exportación del linaje, y abren Pull Requests. Sin acceso a la plataforma.
+2. **Contexto en vivo:** se habilita la identidad del agente con lectura de metadatos, linaje y muestras enmascaradas. Entran los agentes de gobierno y seguridad.
+3. **Automatización continua:** un ticket dispara el flujo completo; el agente ejecuta en el *sandbox* y se suman operación y reconciliación.
+
+---
+
+*Arquitectura de referencia conceptual. La disponibilidad de servicios, los costos y los requisitos regulatorios deben validarse en cada organización.*
